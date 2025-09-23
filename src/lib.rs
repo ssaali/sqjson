@@ -15,10 +15,14 @@
 //! - String-keyed key-value API: `put`, `get`, `delete`, `flush`
 //! - Field-level access: `get_field(key, field)`
 //! - Secondary indexes for fast field-based queries: `query(field, value)`
+//! - Range queries for numeric or string fields: `range_query(field, min, max)`
+//! - Update specific field without replacing the full record: `update_field(key, field, value)`
+//! - Text search on string fields: `search_contains(field, substring)`
 //! - Filter records using a custom predicate: `filter(|val| ...)`
 //! - Pagination for queries: `query_page(field, value, limit, offset)`
 //! - Export query results to a JSON file: `export_query(field, value, path)`
-//! - Export full database: `export_to_file(path)`
+//! - Export/import full database: `export_to_file(path)`, `import_from_file(path)`
+//! - Compact database to reclaim space (like SQLite VACUUM): `compact()`
 //! - Show all stored records
 //!
 //! ## Examples
@@ -38,41 +42,17 @@
 //!
 //!     // Flush to disk
 //!     db.flush()?;
-//!
 //!     Ok(())
 //! }
 //! ```
 //!
-//! ### Get Full Record
+//! ### Query by Field
 //!
 //! ```rust
 //! # use sqjson::{YourDb, DbError};
 //! # fn run() -> Result<(), DbError> {
 //! let db = YourDb::open("jsondb.db")?;
-//! if let Some(user) = db.get("user:2")? {
-//!     println!("User 2: {}", user);
-//! }
-//! # Ok(()) }
-//! ```
 //!
-//! ### Get a Specific Field
-//!
-//! ```rust
-//! # use sqjson::{YourDb, DbError};
-//! # fn run() -> Result<(), DbError> {
-//! let db = YourDb::open("jsondb.db")?;
-//! if let Some(age) = db.get_field("user:1", "age")? {
-//!     println!("User 1 age is: {}", age);
-//! }
-//! # Ok(()) }
-//! ```
-//!
-//! ### Query by Field (Secondary Index)
-//!
-//! ```rust
-//! # use sqjson::{YourDb, DbError};
-//! # fn run() -> Result<(), DbError> {
-//! let db = YourDb::open("jsondb.db")?;
 //! let users_age_30 = db.query("age", 30)?;
 //! println!("Users with age 30: {:?}", users_age_30);
 //!
@@ -81,25 +61,60 @@
 //! # Ok(()) }
 //! ```
 //!
-//! ### Filter Records
+//! ### Range Query
+//!
+//! ```rust
+//! # use sqjson::{YourDb, DbError};
+//! # use serde_json::json;
+//! # fn run() -> Result<(), DbError> {
+//! let db = YourDb::open("jsondb.db")?;
+//! let age_range = db.range_query("age", json!(20), json!(30))?;
+//! println!("Users age 20–30: {:?}", age_range);
+//! # Ok(()) }
+//! ```
+//!
+//! ### Update a Single Field
+//!
+//! ```rust
+//! # use sqjson::{YourDb, DbError};
+//! # use serde_json::json;
+//! # fn run() -> Result<(), DbError> {
+//! let mut db = YourDb::open("jsondb.db")?;
+//! db.update_field("user:2", "city", json!("SF"))?;
+//! # Ok(()) }
+//! ```
+//!
+//! ### Search by Substring
 //!
 //! ```rust
 //! # use sqjson::{YourDb, DbError};
 //! # fn run() -> Result<(), DbError> {
 //! let db = YourDb::open("jsondb.db")?;
-//! let older_than_24 = db.filter(|doc| doc["age"].as_u64().unwrap_or(0) > 24)?;
-//! for (key, user) in older_than_24 {
-//!     println!("{} => {}", key, user);
-//! }
+//! let results = db.search_contains("name", "li")?;
+//! println!("Users with 'li' in name: {:?}", results);
 //! # Ok(()) }
 //! ```
 //!
-//! ### Paginated Query
+//! ### Export / Import
 //!
 //! ```rust
 //! # use sqjson::{YourDb, DbError};
-//! # fn run() -> Result<(), DbErr
-
+//! # fn run() -> Result<(), DbError> {
+//! let mut db = YourDb::open("jsondb.db")?;
+//! db.export_to_file("backup.json")?;
+//! db.import_from_file("backup.json")?;
+//! # Ok(()) }
+//! ```
+//!
+//! ### Compact Database
+//!
+//! ```rust
+//! # use sqjson::{YourDb, DbError};
+//! # fn run() -> Result<(), DbError> {
+//! let mut db = YourDb::open("jsondb.db")?;
+//! db.compact()?; // Reclaim space after deletes
+//! # Ok(()) }
+//! ```
 mod db;
 mod pager;
 mod page;

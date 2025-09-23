@@ -194,6 +194,61 @@ impl YourDb {
         Ok(())
     }
 
+    // age >= 20 && age <= 30.
+    pub fn range_query(&self, field: &str, min: Value, max: Value) -> Result<Vec<String>, DbError> {
+        if let Some(val_map) = self.secondary_indexes.get(field) {
+            let mut results = Vec::new();
+            for (val, keys) in val_map {
+                if let Some(n) = val.as_f64() {
+                    if let (Some(min_n), Some(max_n)) = (min.as_f64(), max.as_f64()) {
+                        if n >= min_n && n <= max_n {
+                            results.extend(keys.iter().cloned());
+                        }
+                    }
+                }
+            }
+            return Ok(results);
+        }
+        Ok(vec![])
+    }
+
+
+    // Instead of replacing the whole record, just update one field:
+    pub fn update_field(&mut self, key: &str, field: &str, new_value: Value) -> Result<(), DbError> {
+        if let Some(mut val) = self.get(key)? {
+            if let Some(obj) = val.as_object_mut() {
+                // remove old secondary index reference
+                if let Some(old_val) = obj.get(field) {
+                    if let Some(val_map) = self.secondary_indexes.get_mut(field) {
+                        if let Some(keys) = val_map.get_mut(old_val) {
+                            keys.remove(key);
+                        }
+                    }
+                }
+                // insert new value
+                obj.insert(field.to_string(), new_value.clone());
+            }
+            self.put(key, &val)?;
+        }
+        Ok(())
+    }
+
+    // Useful for text fields (like name contains "Ali"):
+    pub fn search_contains(&self, field: &str, substring: &str) -> Result<Vec<String>, DbError> {
+        let mut results = Vec::new();
+        if let Some(val_map) = self.secondary_indexes.get(field) {
+            for (val, keys) in val_map {
+                if let Some(s) = val.as_str() {
+                    if s.contains(substring) {
+                        results.extend(keys.iter().cloned());
+                    }
+                }
+            }
+        }
+        Ok(results)
+    }
+
+
     /// Query by field = value (from secondary index)
     pub fn query(&self, field: &str, value: impl Into<Value>) -> Result<Vec<String>, DbError> {
         let val = value.into();

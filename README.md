@@ -11,19 +11,19 @@
 
 ## 🚀 Features
 
-- Lightweight and fast embedded JSON key-value store  
-- File-based — stores data in a single `.db` file using fixed-size pages  
-- Flexible JSON values with `serde_json`  
-- Key-based storage and retrieval (`put`, `get`)  
-- Secondary index support: query records by arbitrary JSON field values (`query`)  
-- Filter records with custom predicates (`filter`)  
-- Pagination for queries (`query_page`)  
-- Export query results to JSON file (`export_query`)  
-- Field-level access: fetch specific JSON fields without deserializing entire records (`get_field`)  
-- Delete records by key (`delete`)  
-- Export full database snapshot to pretty JSON file (`export_to_file`)  
-- Memory-mapped I/O for efficient read/write performance  
-- Simple API, easy to embed in Rust projects  
+- Embedded, single-file storage (`.db`)  
+- Fast memory-mapped I/O with `memmap2`  
+- Store structured data as JSON using `serde_json`  
+- Key-value API: `put`, `get`, `delete`, `flush`  
+- Field-level access: `get_field(key, field)`  
+- Secondary indexes for field-based queries: `query(field, value)`  
+- **Range queries** for numbers and strings: `range_query(field, min, max)`  
+- Filter records using a custom predicate: `filter(|val| ...)`  
+- Paginated queries: `query_page(field, value, limit, offset)`  
+- Export query results to JSON: `export_query(field, value, path)`  
+- Export full database snapshot: `export_to_file(path)`  
+- Show all records (`show_all`) for debugging  
+- Minimal dependencies (`serde`, `memmap2`, `thiserror`)  
 ---
 
 ## 📦 Installation
@@ -84,6 +84,15 @@ fn main() -> Result<(), DbError> {
         println!("{} => {}", key, user);
     }
 
+     // Query by field value
+    let users_age_30 = db.query("age", 30)?;
+    println!("Users with age 30: {:?}", users_age_30);
+
+    // Range query (numeric)
+    let users_age_range = db.range_query("age", json!(25), json!(30))?;
+    println!("Users with age 25–30: {:?}", users_age_range);
+
+
     // Paginated query (first 1 user in NY)
     let first_ny_user = db.query_page("city", "NY", 1, 0)?;
     println!("\nFirst user in NY: {:?}", first_ny_user);
@@ -122,7 +131,8 @@ delete(key)	Remove a record by key
 flush()	Persist index and data pages to disk
 show_all()	Print all stored key-value pairs (for debugging)
 export_to_file(path)	Export entire DB contents to a pretty JSON file
-
+range_query(field, min, max)    Find keys where a JSON field falls in a range
+filter(predicate)    Filter with a Rust closure
 
 ## 📁 File Format
 Page 0: Stores the index (mapping keys to page IDs)

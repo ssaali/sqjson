@@ -53,6 +53,25 @@ fn main() -> Result<(), DbError> {
     db.export_query("city", "LA", "la_users.json")?;
     println!("📦 Exported users in LA to la_users.json");
 
+    // ➕ New Features -----------------------------
+
+    // 1️⃣ Range query: age between 23 and 30
+    let age_range = db.range_query("age", json!(23), json!(30))?;
+    println!("\n📊 Users with age between 23 and 30: {:?}", age_range);
+
+    // 2️⃣ Update a single field: change Bob's city to "SF"
+    db.update_field("user:2", "city", json!("SF"))?;
+    println!("\n✏️ Updated user:2 city to SF");
+    if let Some(user2) = db.get("user:2")? {
+        println!("user:2 => {}", user2);
+    }
+
+    // 3️⃣ Search by substring: name contains "li"
+    let name_contains_li = db.search_contains("name", "li")?;
+    println!("\n🔍 Users with 'li' in their name: {:?}", name_contains_li);
+
+    // --------------------------------------------
+
     // 🗑 Delete user
     db.delete("user:3")?;
     println!("\n🗑 Deleted user:3");
