@@ -118,21 +118,25 @@ fn main() -> Result<(), DbError> {
 
 ## 🔧 API Overview
 
-Method	Description
-YourDb::open(path)	Open or create a database file
-put(key, value)	Insert or update a JSON value under a string key
-get(key)	Retrieve a JSON value by key
-get_field(key, field)	Retrieve a specific JSON field of a record
-query(field, value)	Return list of keys where JSON field equals value
-filter(predicate)	Return key-value pairs matching a custom predicate
-query_page(field, value, limit, offset)	Paginated query results by field value
-export_query(field, value, path)	Export query results to JSON file
-delete(key)	Remove a record by key
-flush()	Persist index and data pages to disk
-show_all()	Print all stored key-value pairs (for debugging)
-export_to_file(path)	Export entire DB contents to a pretty JSON file
-range_query(field, min, max)    Find keys where a JSON field falls in a range
-filter(predicate)    Filter with a Rust closure
+| Method                                | Description                                                   |
+|---------------------------------------|---------------------------------------------------------------|
+| `YourDb::open(path)`                  | Open or create a database file                                |
+| `put(key, value)`                     | Insert or update a JSON value under a string key              |
+| `get(key)`                            | Retrieve a JSON value by key                                  |
+| `get_field(key, field)`               | Retrieve a specific JSON field of a record                    |
+| `query(field, value)`                 | Return list of keys where JSON field equals value             |
+| `range_query(field, min, max)`        | Find keys where a JSON field falls in a numeric range         |
+| `search_contains(field, substring)`   | Find keys where a text field contains a given substring       |
+| `update_field(key, field, new_value)` | Update a single JSON field without replacing the whole record |
+| `filter(predicate)`                   | Return key-value pairs matching a custom predicate            |
+| `query_page(field, value, limit, offset)` | Paginated query results by field value                    |
+| `export_query(field, value, path)`    | Export query results to JSON file                             |
+| `delete(key)`                         | Remove a record by key                                        |
+| `flush()`                             | Persist index and data pages to disk                          |
+| `show_all()`                          | Print all stored key-value pairs (for debugging)              |
+| `export_to_file(path)`                | Export entire DB contents to a pretty JSON file               |
+
+
 
 ## 📁 File Format
 Page 0: Stores the index (mapping keys to page IDs)
