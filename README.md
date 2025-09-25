@@ -24,6 +24,7 @@
 - Export full database snapshot: `export_to_file(path)`  
 - Show all records (`show_all`) for debugging  
 - Minimal dependencies (`serde`, `memmap2`, `thiserror`)  
+- Auto-growing data file (file expands transparently as more pages are written)
 ---
 
 ## 📦 Installation
@@ -144,6 +145,8 @@ Page 0: Stores the index (mapping keys to page IDs)
 Page 1 and onwards: Store actual JSON-encoded data
 
 Fixed page size (default 4096 bytes)
+
+Note: While page size is fixed, the underlying database file now grows automatically in chunks as needed, so you are not limited by the initial file size.
 
 Data stored as length-prefixed JSON blobs
 
