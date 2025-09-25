@@ -1,0 +1,12 @@
+{
+  "user:4": {
+    "age": 22,
+    "city": "LA",
+    "name": "Diana"
+  },
+  "user:2": {
+    "age": 25,
+    "city": "LA",
+    "name": "Bob"
+  }
+}
